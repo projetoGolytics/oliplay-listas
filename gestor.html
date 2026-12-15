@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>OliPlay · Gestor das Listas</title>
+<style>
+  :root{
+    --bg:#0b0f19; --card:#121828; --card2:#0f1523; --linha:#1f2940; --texto:#e8ecf5; --suave:#93a0bb;
+    --destaque:#4f8cff; --ok:#22c55e; --erro:#ef4444; --aviso:#f59e0b; --raio:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--texto)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .oculto{display:none !important}
+  a{color:var(--destaque)}
+
+  .tela{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .caixa{width:100%;max-width:420px;background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);padding:26px}
+  .caixa h1{margin:0 0 6px;font-size:22px}
+  .caixa p{margin:0 0 18px;color:var(--suave);font-size:14px;line-height:1.5}
+  .campo{margin-bottom:14px}
+  .campo label{display:block;font-size:12px;color:var(--suave);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--linha);border-radius:10px;padding:10px 12px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--destaque)}
+  textarea{min-height:78px;resize:vertical}
+  .btn{background:var(--destaque);color:#fff;border:0;border-radius:10px;padding:9px 15px;cursor:pointer;font-weight:600}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .btn.sec{background:var(--card2);border:1px solid var(--linha);font-weight:500}
+  .btn.perigo{background:var(--erro)}
+  .btn.mini{padding:6px 10px;font-size:13px;border-radius:8px}
+  .aviso{color:var(--aviso);font-size:13px;margin-top:10px;min-height:18px;line-height:1.4}
+  .erro{color:#ffb4b4}
+
+  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(11,15,25,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha);flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;flex:1;min-width:120px}
+  header h1 small{display:block;font-size:12px;color:var(--suave);font-weight:400}
+
+  .abas{display:flex;gap:8px;overflow:auto;padding:12px 16px 0;max-width:1280px;margin:0 auto}
+  .aba{white-space:nowrap;background:var(--card);border:1px solid var(--linha);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px;color:var(--suave)}
+  .aba.ativo{background:var(--destaque);border-color:var(--destaque);color:#fff;font-weight:600}
+  .aba b{font-weight:600}
+
+  main{padding:14px 16px 40px;max-width:1280px;margin:0 auto}
+  .barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  .barra input{flex:1;min-width:200px}
+  .barra select{max-width:230px}
+  .info{color:var(--suave);font-size:13px}
+  .selo{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;background:#20293d;color:var(--suave);margin-left:8px}
+  .selo.sujo{background:#3a2d12;color:#ffd28a}
+
+  .tabela{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+  .linha{display:grid;grid-template-columns:56px 1fr 150px 74px;gap:10px;align-items:center;padding:9px 13px;border-bottom:1px solid var(--linha);font-size:13px}
+  .linha:last-child{border-bottom:0}
+  .linha.cab{background:var(--card2);font-size:11px;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+  .linha .n{color:var(--suave);font-size:12px}
+  .linha .titulo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .linha .titulo small{display:block;color:var(--suave);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+  .linha .grupo{color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .linha .acoes{display:flex;gap:6px;justify-content:flex-end}
+  .icone{background:none;border:1px solid var(--linha);border-radius:8px;width:30px;height:30px;cursor:pointer;line-height:1;color:var(--suave)}
+  .icone:hover{color:#fff;border-color:#2f3f63}
+
+  .rodape{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap;color:var(--suave);font-size:13px}
+
+  .fundo{position:fixed;inset:0;background:rgba(4,7,14,.74);display:grid;place-items:center;padding:16px;z-index:50}
+  .modal{background:var(--card);border:1px solid var(--linha);border-radius:16px;width:100%;max-width:620px;max-height:92vh;overflow:auto}
+  .modal h2{margin:0;padding:16px 20px;border-bottom:1px solid var(--linha);font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .modal .corpo{padding:16px 20px}
+  .modal .pe{padding:14px 20px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grade .full{grid-column:1/-1}
+  .dica{font-size:12px;color:var(--suave);margin-top:5px;line-height:1.45}
+  .fechar{background:none;border:0;color:var(--suave);font-size:22px;cursor:pointer;line-height:1}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16203a;border:1px solid var(--linha);border-radius:12px;padding:12px 18px;font-size:13px;z-index:80;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:92vw}
+  .toast.ok{border-color:#1e6b3a}
+  .toast.ruim{border-color:#6b1e1e}
+
+  .progresso{position:fixed;inset:0;background:rgba(4,7,14,.8);display:grid;place-items:center;z-index:90}
+  .progresso .cx{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:22px 26px;text-align:center;font-size:14px;max-width:340px}
+  .spin{width:26px;height:26px;border:3px solid #2a3category;border-color:#2a3550 #4f8cff #2a3550 #2a3550;border-radius:50%;margin:0 auto 12px;animation:g .8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+
+  @media (max-width:760px){
+    .linha{grid-template-columns:40px 1fr 66px}
+    .linha .grupo{display:none}
+    .grade{grid-template-columns:1fr}
+    header h1{font-size:14px}
+    .barra select{max-width:none;width:100%}
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="tela">
+  <form class="caixa" id="form-token">
+    <h1>OliPlay · Gestor das Listas</h1>
+    <p>Cole um token do GitHub com permissão <b>gist</b> para ler e alterar as listas M3U dos Gists.
+       O token fica salvo apenas neste navegador.</p>
+    <div class="campo"><label>Token do GitHub</label><input id="token" type="password" placeholder="ghp_..." autocomplete="off"></div>
+    <div class="campo"><label><input type="checkbox" id="lembrar" style="width:auto"> lembrar neste navegador</label></div>
+    <button class="btn" style="width:100%" type="submit">Entrar</button>
+    <div class="aviso" id="aviso-login"></div>
+    <p class="dica" style="margin-top:16px">Crie em github.com/settings/tokens → escopo <b>gist</b>.</p>
+  </form>
+</div>
+
+<div id="app" class="oculto">
+  <header>
+    <h1>OliPlay · Gestor das Listas <small id="quem">—</small></h1>
+    <button class="btn sec mini" id="btn-rec">Recarregar</button>
+    <button class="btn sec mini" id="btn-baixar">Baixar .m3u</button>
+    <button class="btn sec mini" id="btn-config">Listas</button>
+    <button class="btn" id="btn-salvar" disabled>Salvar no Gist</button>
+    <button class="btn sec mini" id="btn-sair">Sair</button>
+  </header>
+
+  <div class="abas" id="abas"></div>
+
+  <main>
+    <div class="barra">
+      <input id="busca" placeholder="Buscar por título, grupo ou URL...">
+      <select id="filtro-grupo"><option value="">Todos os grupos</option></select>
+      <span class="info" id="resumo">—</span>
+      <span id="selo-sujo" class="selo oculto">alterações não salvas</span>
+    </div>
+
+    <div class="tabela">
+      <div class="linha cab"><div class="n">#</div><div>Título</div><div class="grupo">Grupo</div><div style="text-align:right">Ações</div></div>
+      <div id="lista"></div>
+    </div>
+
+    <div class="rodape">
+      <span id="total"></span>
+      <span>
+        <button class="btn sec mini" id="btn-ant">‹</button>
+        <span id="pagina" style="margin:0 8px"></span>
+        <button class="btn sec mini" id="btn-prox">›</button>
+        <button class="btn sec mini" id="btn-novo" style="margin-left:10px">+ Novo item</button>
+      </span>
+    </div>
+
+    <p class="dica" id="link-raw"></p>
+  </main>
+</div>
+
+<div id="modal" class="fundo oculto"><div class="modal" id="modal-corpo"></div></div>
+<div id="progresso" class="progresso oculto"><div class="cx"><div class="spin"></div><div id="progresso-txt">Carregando...</div></div></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PADRAO = [
+    { chave: "canais",         rotulo: "TV ao vivo",    gist: "efacc2b5c342c844b116713d644632e6", arquivo: "canais.m3u" },
+    { chave: "filmes",         rotulo: "Filmes",        gist: "96ab456dd550725d9f2a25ec11f880f5", arquivo: "filmes.m3u" },
+    { chave: "series",         rotulo: "Séries",        gist: "ab16b1337228683c90da49634bfa3789", arquivo: "series.m3u" },
+    { chave: "novelas",        rotulo: "Novelas",       gist: "40ba03d63a9548c084dfab68498f3bc7", arquivo: "novelas.m3u" },
+    { chave: "documentarios",  rotulo: "Documentários", gist: "4ca7e1977687694acb848ae4c7f38e97", arquivo: "documentarios.m3u" },
+    { chave: "infantis",       rotulo: "Infantis",      gist: "781d3b2ba5014499fa793fa09867753e", arquivo: "Infantis.m3u" },
+    { chave: "cards",          rotulo: "Cards",         gist: "8bdf7456a238026d1710ce878ed2c9b8", arquivo: "OliPlay.m3u" }
+  ];
+
+  var POR_PAGINA = 50;
+  var LIMITE_API = 39 * 1000 * 1000; // a API do Gist recusa conteudo acima de ~40 MB
+
+  var S = {
+    token: "",
+    listas: PADRAO.slice(),
+    chave: PADRAO[0].chave,
+    itens: [],
+    original: "",
+    bruto: "",
+    sujo: false,
+    pagina: 1,
+    busca: "",
+    grupo: "",
+    raw: "",
+    carregado: {},
+    usuario: ""
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+
+  // ---------------- armazenamento local ----------------
+  function lerLocal() {
+    try {
+      S.token = localStorage.getItem("oliplay_gestor_token") || "";
+      var cfg = JSON.parse(localStorage.getItem("oliplay_gestor_listas") || "null");
+      if (Array.isArray(cfg) && cfg.length) S.listas = cfg;
+    } catch (e) {}
+  }
+  function salvarLocal() {
+    try {
+      localStorage.setItem("oliplay_gestor_listas", JSON.stringify(S.listas));
+    } catch (e) {}
+  }
+
+  // ---------------- util ----------------
+  function toast(msg, tipo) {
+    var t = document.createElement("div");
+    t.className = "toast " + (tipo || "");
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, tipo === "ruim" ? 6000 : 3200);
+  }
+  function progresso(ligado, texto) {
+    $("progresso").classList.toggle("oculto", !ligado);
+    $("progresso-txt").textContent = texto || "Processando...";
+  }
+  function marcaSujo() {
+    S.sujo = true;
+    $("btn-salvar").disabled = false;
+    $("selo-sujo").classList.remove("oculto");
+  }
+  function limpaSujo() {
+    S.sujo = false;
+    $("btn-salvar").disabled = true;
+    $("selo-sujo").classList.add("oculto");
+  }
+  function bytes(texto) { return new Blob([texto]).size; }
+  function mb(n) { return (n / 1048576).toFixed(2) + " MB"; }
+  function tamanho(n) { return n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB"; }
+
+  async function gh(caminho, opcoes) {
+    var r = await fetch("https://api.github.com" + caminho, Object.assign({
+      headers: {
+        Authorization: "token " + S.token,
+        Accept: "application/vnd.github.v3+json",
+        "Content-Type": "application/json"
+      }
+    }, opcoes || {}));
+    if (r.status === 401) throw new Error("Token inválido ou expirado");
+    var dados = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(dados.message || ("Falha HTTP " + r.status));
+    return dados;
+  }
+
+  // ---------------- M3U ----------------
+  function parsear(texto) {
+    var linhas = texto.split(/\r?\n/);
+    var itens = [];
+    var pend = null;
+    for (var i = 0; i < linhas.length; i++) {
+      var l = linhas[i];
+      if (/^#EXTINF/i.test(l)) {
+        pend = linhaParaItem(l);
+      } else if (pend && l.trim() && !/^#/.test(l)) {
+        pend.url = l.trim();
+        itens.push(pend);
+        pend = null;
+      }
+    }
+    return itens;
+  }
+
+  function linhaParaItem(linha) {
+    var attrs = {};
+    var re = /([a-zA-Z0-9-]+)="([^"]*)"/g;
+    var m;
+    while ((m = re.exec(linha))) attrs[m[1]] = m[2];
+    var semAttrs = linha.replace(/"[^"]*"/g, "");
+    var partes = semAttrs.split(",");
+    var titulo = partes.length > 1 ? partes.slice(1).join(",").trim() : "";
+    return {
+      tipo: (linha.match(/^#EXTINF:\s*(-?\d+)/) || [])[1] || "-1",
+      attrs: attrs,
+      titulo: titulo,
+      url: ""
+    };
+  }
+
+  function itemParaLinha(item) {
+    var ordem = ["tvg-id", "tvg-name", "tvg-logo", "group-title"];
+    var partes = [];
+    var usados = {};
+    ordem.forEach(function (k) {
+      if (item.attrs[k] != null && item.attrs[k] !== "") {
+        partes.push(k + '="' + String(item.attrs[k]).replace(/"/g, "&quot;") + '"');
+        usados[k] = true;
+      }
+    });
+    Object.keys(item.attrs).forEach(function (k) {
+      if (usados[k]) return;
+      if (item.attrs[k] == null || item.attrs[k] === "") return;
+      partes.push(k + '="' + String(item.attrs[k]).replace(/"/g, "&quot;") + '"');
+    });
+    return "#EXTINF:" + (item.tipo || "-1") + " " + partes.join(" ") + "," + item.titulo;
+  }
+
+  function textoM3u() {
+    var out = ["#EXTM3U"];
+    for (var i = 0; i < S.itens.length; i++) {
+      out.push(itemParaLinha(S.itens[i]));
+      out.push(S.itens[i].url);
+    }
+    return out.join("\n") + "\n";
+  }
+
+  // ---------------- listas / config ----------------
+  function listaAtual() {
+    return S.listas.filter(function (l) { return l.chave === S.chave; })[0] || S.listas[0];
+  }
+
+  function montarAbas() {
+    var alvo = $("abas");
+    alvo.innerHTML = "";
+    S.listas.forEach(function (l) {
+      var b = document.createElement("button");
+      b.className = "aba" + (l.chave === S.chave ? " ativo" : "");
+      b.dataset.chave = l.chave;
+      b.innerHTML = esc(l.rotulo) + (S.carregado[l.chave] != null ? " <b>" + S.carregado[l.chave].toLocaleString("pt-BR") + "</b>" : "");
+      b.onclick = function () { trocarLista(l.chave); };
+      alvo.appendChild(b);
+    });
+  }
+
+  async function carregar(chave) {
+    var l = S.listas.filter(function (x) { return x.chave === chave; })[0];
+    if (!l) return;
+    progresso(true, "Carregando " + l.rotulo + "...");
+    try {
+      var meta = await gh("/gists/" + l.gist);
+      var arq = meta.files[l.arquivo];
+      if (!arq) throw new Error("Arquivo " + l.arquivo + " não existe nesse Gist");
+      var r = await fetch(arq.raw_url + "?t=" + Date.now());
+      if (!r.ok) throw new Error("Falha ao baixar o arquivo (" + r.status + ")");
+      var texto = await r.text();
+      S.bruto = texto;
+      S.original = texto;
+      S.itens = parsear(texto);
+      S.carregado[chave] = S.itens.length;
+      S.raw = "https://gist.githubusercontent.com/" + (S.usuario || "projetoGolytics") + "/" + l.gist + "/raw/" + l.arquivo;
+      S.pagina = 1;
+      S.busca = "";
+      S.grupo = "";
+      $("busca").value = "";
+      S.sujo = false;
+      limpaSujo();
+      montarGrupos();
+      desenhar();
+      $("link-raw").innerHTML = "Link desta lista: <a href='" + esc(S.raw) + "' target='_blank' rel='noopener'>" + esc(S.raw) + "</a>";
+      montarAbas();
+    } catch (e) {
+      toast(e.message, "ruim");
+    } finally {
+      progresso(false);
+    }
+  }
+
+  function trocarLista(chave) {
+    if (S.sujo && !confirm("Há alterações não salvas nesta lista. Descartar e trocar?")) return;
+    S.chave = chave;
+    montarAbas();
+    carregar(chave);
+  }
+
+  function montarGrupos() {
+    var grupos = {};
+    S.itens.forEach(function (i) {
+      var g = i.attrs["group-title"] || "";
+      if (g) grupos[g] = (grupos[g] || 0) + 1;
+    });
+    var nomes = Object.keys(grupos).sort();
+    var sel = $("filtro-grupo");
+    sel.innerHTML = '<option value="">Todos os grupos (' + S.itens.length.toLocaleString("pt-BR") + ")</option>";
+    nomes.forEach(function (g) {
+      var o = document.createElement("option");
+      o.value = g;
+      o.textContent = g + " (" + grupos[g].toLocaleString("pt-BR") + ")";
+      sel.appendChild(o);
+    });
+    sel.value = S.grupo;
+  }
+
+  // ---------------- tabela ----------------
+  function filtrados() {
+    var busca = S.busca.toLowerCase();
+    return S.itens.filter(function (i) {
+      if (S.grupo && (i.attrs["group-title"] || "") !== S.grupo) return false;
+      if (!busca) return true;
+      var alvo = (i.titulo + " " + (i.attrs["group-title"] || "") + " " + i.url).toLowerCase();
+      return alvo.indexOf(busca) >= 0;
+    });
+  }
+
+  function desenhar() {
+    var lista = filtrados();
+    var paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+    if (S.pagina > paginas) S.pagina = paginas;
+    var inicio = (S.pagina - 1) * POR_PAGINA;
+    var visiveis = lista.slice(inicio, inicio + POR_PAGINA);
+
+    var alvo = $("lista");
+    alvo.innerHTML = "";
+    visiveis.forEach(function (item, idx) {
+      var real = S.itens.indexOf(item);
+      var ln = document.createElement("div");
+      ln.className = "linha";
+      ln.innerHTML =
+        '<div class="n">' + (inicio + idx + 1) + "</div>" +
+        '<div class="titulo">' + esc(item.titulo) + "<small>" + esc(item.url) + "</small></div>" +
+        '<div class="grupo">' + esc(item.attrs["group-title"] || "—") + "</div>" +
+        '<div class="acoes">' +
+          '<button class="icone" data-editar="' + real + '" title="Editar">✎</button>' +
+          '<button class="icone" data-apagar="' + real + '" title="Excluir">🗑</button>' +
+        "</div>";
+      alvo.appendChild(ln);
+    });
+    if (!visiveis.length) {
+      alvo.innerHTML = '<div class="linha"><div></div><div class="titulo">Nada encontrado</div><div class="grupo"></div><div class="acoes"></div></div>';
+    }
+
+    $("resumo").textContent = tamanho(bytes(textoM3u())) + " · " + S.itens.length.toLocaleString("pt-BR") + " itens";
+    $("total").textContent = lista.length.toLocaleString("pt-BR") + " exibidos de " + S.itens.length.toLocaleString("pt-BR");
+    $("pagina").textContent = S.pagina + " / " + paginas;
+    $("btn-ant").disabled = S.pagina <= 1;
+    $("btn-prox").disabled = S.pagina >= paginas;
+  }
+
+  // ---------------- editores ----------------
+  function abrirModal(html) {
+    $("modal-corpo").innerHTML = html;
+    $("modal").classList.remove("oculto");
+  }
+  function fecharModal() {
+    $("modal").classList.add("oculto");
+    $("modal-corpo").innerHTML = "";
+  }
+
+  function formItem(item, indice) {
+    var a = item.attrs || {};
+    return '' +
+      '<h2>' + (indice == null ? "Novo item" : "Editar item") + '<button class="fechar" data-fechar>×</button></h2>' +
+      '<div class="corpo"><div class="grade">' +
+        '<div class="campo full"><label>Título</label><input id="f-titulo" value="' + esc(item.titulo) + '"></div>' +
+        '<div class="campo full"><label>URL do stream</label><input id="f-url" value="' + esc(item.url) + '" placeholder="https://..."></div>' +
+        '<div class="campo"><label>Grupo</label><input id="f-grupo" value="' + esc(a["group-title"] || "") + '"></div>' +
+        '<div class="campo"><label>tvg-id</label><input id="f-id" value="' + esc(a["tvg-id"] || "") + '"></div>' +
+        '<div class="campo full"><label>Logo (tvg-logo)</label><input id="f-logo" value="' + esc(a["tvg-logo"] || "") + '"></div>' +
+        '<div class="campo"><label>Tipo (type)</label><input id="f-tipo" value="' + esc(a.type || "") + '" placeholder="playlist"></div>' +
+      '</div></div>' +
+      '<div class="pe"><button class="btn sec" data-fechar>Cancelar</button><button class="btn" id="f-ok">Salvar item</button></div>';
+  }
+
+  function abrirEditor(indice) {
+    var item = indice == null
+      ? { tipo: "-1", attrs: {}, titulo: "", url: "" }
+      : JSON.parse(JSON.stringify(S.itens[indice]));
+    abrirModal(formItem(item, indice));
+
+    $("f-ok").onclick = function () {
+      var titulo = $("f-titulo").value.trim();
+      var url = $("f-url").value.trim();
+      if (!titulo) return toast("Informe o título", "ruim");
+      if (!/^https?:\/\//i.test(url)) return toast("Informe uma URL válida (http/https)", "ruim");
+
+      var attrs = Object.assign({}, item.attrs);
+      var set = function (chave, valor) {
+        if (valor) attrs[chave] = valor; else delete attrs[chave];
+      };
+      set("group-title", $("f-grupo").value.trim());
+      set("tvg-id", $("f-id").value.trim());
+      set("tvg-logo", $("f-logo").value.trim());
+      set("type", $("f-tipo").value.trim());
+      if (attrs["tvg-name"]) attrs["tvg-name"] = titulo;
+
+      var novo = { tipo: item.tipo, attrs: attrs, titulo: titulo, url: url };
+      if (indice == null) S.itens.push(novo);
+      else S.itens[indice] = novo;
+
+      marcaSujo();
+      montarGrupos();
+      desenhar();
+      fecharModal();
+      toast("Item atualizado (salve para publicar)", "ok");
+    };
+  }
+
+  async function apagar(indice) {
+    var item = S.itens[indice];
+    if (!item) return;
+    if (!confirm("Excluir \"" + item.titulo + "\"? A alteração só vale após salvar.")) return;
+    S.itens.splice(indice, 1);
+    marcaSujo();
+    montarGrupos();
+    desenhar();
+  }
+
+  // ---------------- salvar ----------------
+  async function salvar() {
+    var l = listaAtual();
+    var texto = textoM3u();
+    var tamanho = bytes(texto);
+    if (tamanho > LIMITE_API) {
+      toast("Arquivo com " + tamanho(tamanho) + " passa do limite da API do Gist (~40 MB). Use o script publicar-listas.js.", "ruim");
+      return;
+    }
+    progresso(true, "Enviando " + tamanho(tamanho) + " para o Gist...");
+    try {
+      var corpo = {};
+      corpo[l.arquivo] = { content: texto };
+      await gh("/gists/" + l.gist, { method: "PATCH", body: JSON.stringify({ files: corpo }) });
+      S.original = texto;
+      S.bruto = texto;
+      S.carregado[l.chave] = S.itens.length;
+      limpaSujo();
+      montarAbas();
+      toast("Lista publicada no Gist (" + tamanho(tamanho) + ")", "ok");
+    } catch (e) {
+      toast("Falha ao salvar: " + e.message, "ruim");
+    } finally {
+      progresso(false);
+    }
+  }
+
+  // ---------------- configuração das listas ----------------
+  function abrirConfig() {
+    var html = '<h2>Gists das listas<button class="fechar" data-fechar>×</button></h2><div class="corpo">' +
+      '<p class="dica">Ajuste o Gist e o arquivo de cada lista. Fica salvo neste navegador.</p>';
+    S.listas.forEach(function (l, i) {
+      html += '<div class="grade" style="margin-bottom:12px">' +
+        '<div class="campo"><label>' + esc(l.rotulo) + ' · Gist</label><input data-cfg-gist="' + i + '" value="' + esc(l.gist) + '"></div>' +
+        '<div class="campo"><label>Arquivo</label><input data-cfg-arquivo="' + i + '" value="' + esc(l.arquivo) + '"></div>' +
+      '</div>';
+    });
+    html += '</div><div class="pe"><button class="btn sec" data-fechar>Fechar</button><button class="btn" id="cfg-ok">Aplicar</button></div>';
+    abrirModal(html);
+    $("cfg-ok").onclick = function () {
+      document.querySelectorAll("[data-cfg-gist]").forEach(function (inp) {
+        var i = Number(inp.dataset.cfgGist);
+        S.listas[i].gist = inp.value.trim();
+      });
+      document.querySelectorAll("[data-cfg-arquivo]").forEach(function (inp) {
+        var i = Number(inp.dataset.cfgArquivo);
+        S.listas[i].arquivo = inp.value.trim();
+      });
+      salvarLocal();
+      S.carregado = {};
+      montarAbas();
+      fecharModal();
+      carregar(S.chave);
+    };
+  }
+
+  // ---------------- eventos ----------------
+  $("form-token").onsubmit = async function (ev) {
+    ev.preventDefault();
+    $("aviso-login").textContent = "";
+    var token = $("token").value.trim();
+    if (!token) return;
+    S.token = token;
+    progresso(true, "Validando token...");
+    try {
+      var u = await gh("/user");
+      S.usuario = u.login;
+      $("quem").textContent = "@" + u.login;
+      if ($("lembrar").checked) localStorage.setItem("oliplay_gestor_token", token);
+      $("login").classList.add("oculto");
+      $("app").classList.remove("oculto");
+      montarAbas();
+      await carregar(S.chave);
+    } catch (e) {
+      S.token = "";
+      $("aviso-login").textContent = e.message;
+      $("aviso-login").classList.add("erro");
+    } finally {
+      progresso(false);
+    }
+  };
+
+  $("busca").oninput = function () { S.busca = this.value; S.pagina = 1; desenhar(); };
+  $("filtro-grupo").onchange = function () { S.grupo = this.value; S.pagina = 1; desenhar(); };
+  $("btn-ant").onclick = function () { if (S.pagina > 1) { S.pagina--; desenhar(); } };
+  $("btn-prox").onclick = function () { S.pagina++; desenhar(); };
+  $("btn-novo").onclick = function () { abrirEditor(null); };
+  $("btn-salvar").onclick = salvar;
+  $("btn-rec").onclick = function () {
+    if (S.sujo && !confirm("Descartar alterações não salvas?")) return;
+    carregar(S.chave);
+  };
+  $("btn-config").onclick = abrirConfig;
+  $("btn-baixar").onclick = function () {
+    var l = listaAtual();
+    var blob = new Blob([textoM3u()], { type: "application/vnd.apple.mpegurl" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = l.arquivo;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  };
+  $("btn-sair").onclick = function () {
+    if (S.sujo && !confirm("Sair sem salvar as alterações?")) return;
+    localStorage.removeItem("oliplay_gestor_token");
+    location.reload();
+  };
+  $("modal").addEventListener("click", function (ev) {
+    if (ev.target === $("modal") || ev.target.hasAttribute("data-fechar")) fecharModal();
+  });
+  $("lista").addEventListener("click", function (ev) {
+    var ed = ev.target.closest("[data-editar]");
+    var ap = ev.target.closest("[data-apagar]");
+    if (ed) abrirEditor(Number(ed.dataset.editar));
+    if (ap) apagar(Number(ap.dataset.apagar));
+  });
+  window.addEventListener("beforeunload", function (ev) {
+    if (!S.sujo) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+  });
+
+  // ---------------- inicio ----------------
+  lerLocal();
+  if (S.token) {
+    $("token").value = S.token;
+    $("lembrar").checked = true;
+    $("form-token").dispatchEvent(new Event("submit"));
+  }
+})();
+</script>
+</body>
+</html>
